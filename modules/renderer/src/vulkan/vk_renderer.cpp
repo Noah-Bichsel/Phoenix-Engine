@@ -49,10 +49,10 @@ int vk_renderer::init(GLFWwindow *newWindow)
         CreateInputDescriptorSets();
         CreateSyncronization();
 
-        uboViewProjection.projection = glm::perspective(glm::radians(45.0f), (float)swapChainExtent.width / (float)swapChainExtent.height, 0.1f, 1000.0f);
-        uboViewProjection.view = glm::lookAt(glm::vec3(0.0f, 0.0f, 110.0f), glm::vec3(0.0f, 0.0f, .0f), glm::vec3(0.0f, 1.0f, 0.0f));
-
-        uboViewProjection.projection[1][1] *= -1.0f;
+        // uboViewProjection.projection = glm::perspective(glm::radians(45.0f), (float)swapChainExtent.width / (float)swapChainExtent.height, 0.1f, 1000.0f);
+        // uboViewProjection.view = glm::lookAt(glm::vec3(0.0f, 0.0f, 110.0f), glm::vec3(0.0f, 0.0f, .0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        //
+        // uboViewProjection.projection[1][1] *= -1.0f;
 
         // Create our default "no texture" texture
         CreateTexture("DefaultTexture.png");
@@ -66,12 +66,20 @@ int vk_renderer::init(GLFWwindow *newWindow)
     return 0;
 }
 
-void vk_renderer::updateModel(int modelId, glm::mat4 newModel)
+void vk_renderer::UpdateModel(int modelId, glm::mat4 newModel)
 {
     if (modelId >= modelList.size())
         return;
 
     modelList[modelId].SetModel(newModel);
+}
+
+void vk_renderer::UpdateCamera(const glm::mat4 &view, float fov, float near, float far)
+{
+    uboViewProjection.view = view;
+    uboViewProjection.projection = glm::perspective(glm::radians(fov), (float)swapChainExtent.width / (float)swapChainExtent.height, near, far);
+
+    uboViewProjection.projection[1][1] *= -1.0f;
 }
 
 void vk_renderer::Draw()
@@ -205,6 +213,7 @@ void vk_renderer::cleanup()
     vkDestroyDescriptorSetLayout(mainDevice.logicalDevice, descriptorSetLayout, nullptr);
     for (size_t i = 0; i < swapChainImages.size(); i++)
     {
+        vkUnmapMemory(mainDevice.logicalDevice, vpUniformBufferMemory[i]);
         vkDestroyBuffer(mainDevice.logicalDevice, vpUniformBuffer[i], nullptr);
         vkFreeMemory(mainDevice.logicalDevice, vpUniformBufferMemory[i], nullptr);
 
@@ -1264,6 +1273,7 @@ void vk_renderer::CreateUniformBuffer()
     // One uniform buffer for each image (andy by extension command buffer)
     vpUniformBuffer.resize(swapChainImages.size());
     vpUniformBufferMemory.resize(swapChainImages.size());
+    vpUniformMapped.resize(swapChainImages.size());
 
     //modelDUniformBuffer.resize(swapChainImages.size());
     //modelDUniformBufferMemory.resize(swapChainImages.size());
@@ -1273,7 +1283,7 @@ void vk_renderer::CreateUniformBuffer()
     {
         CreateBuffer(mainDevice.physicalDevice, mainDevice.logicalDevice, vpBufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &vpUniformBuffer[i], &vpUniformBufferMemory[i]);
 
-        //CreateBuffer(mainDevice.physicalDevice, mainDevice.logicalDevice, modelBufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &modelDUniformBuffer[i], &modelDUniformBufferMemory[i]);
+        vkMapMemory(mainDevice.logicalDevice, vpUniformBufferMemory[i], 0, vpBufferSize, 0, &vpUniformMapped[i]);
     }
 }
 
@@ -1572,24 +1582,7 @@ void vk_renderer::CleanUpSwapChain()
 
 void vk_renderer::UpdateUniformBuffers(uint32_t imageIndex)
 {
-    // Copy VP data
-    void* data;
-    vkMapMemory(mainDevice.logicalDevice, vpUniformBufferMemory[imageIndex], 0, sizeof(UboViewProjection), 0, &data);
-    memcpy(data, &uboViewProjection, sizeof(UboViewProjection));
-    vkUnmapMemory(mainDevice.logicalDevice, vpUniformBufferMemory[imageIndex]);
-
-    // Copy Model data
-    /*for (size_t i = 0; i < meshList.size(); i++)
-    {
-        UboModel* thisModel = (UboModel*)((uint64_t)modelTransferSpace + (i * modelUniformAlignment));
-        *thisModel = meshList[i].GetModel();
-    }
-
-    // Map the list of model data
-    vkMapMemory(mainDevice.logicalDevice, modelDUniformBufferMemory[imageIndex], 0, modelUniformAlignment * meshList.size(), 0, &data);
-    memcpy(data, modelTransferSpace, modelUniformAlignment * meshList.size());
-    vkUnmapMemory(mainDevice.logicalDevice, modelDUniformBufferMemory[imageIndex]);
-    */
+    memcpy(vpUniformMapped[imageIndex], &uboViewProjection, sizeof(UboViewProjection));
 }
 
 void vk_renderer::RecordCommands(uint32_t currentImage)
@@ -1656,7 +1649,7 @@ void vk_renderer::RecordCommands(uint32_t currentImage)
 
             for (size_t j = 0; j < modelList.size(); j++)
             {
-                MeshModel thisModel = modelList[j];
+                MeshModel& thisModel = modelList[j];
                 // to fix referencing problem
                 glm::mat4 m = thisModel.GetModel();
 

@@ -30,4 +30,12 @@ namespace Phoenix
         MeshComponent() = default;
         MeshComponent(const std::string& path) : m_path(path) {}
     };
+
+    struct CameraComponent
+    {
+        float m_fov = 60.0f;
+        float m_near = 0.1f;
+        float m_far = 1000.0f;
+        float m_primary = true;
+    };
 }

@@ -26,7 +26,9 @@ public:
 	int init(GLFWwindow* newWindow);
 
 	int CreateMeshModel(std::string modelFile) override;
-	void updateModel(int modelId, glm::mat4 newModel) override;
+	void UpdateModel(int modelId, glm::mat4 newModel) override;
+
+	void UpdateCamera(const glm::mat4 &view, float fov, float near, float far) override;
 
 	void Draw() override;
 	void cleanup() override;
@@ -91,6 +93,7 @@ private:
 	std::vector<VkDescriptorSet> samplerDescriptorSets;
 	std::vector<VkDescriptorSet> inputDescriptorSets;
 
+	std::vector<void*> vpUniformMapped;
 	std::vector<VkBuffer> vpUniformBuffer;
 	std::vector<VkDeviceMemory> vpUniformBufferMemory;
 

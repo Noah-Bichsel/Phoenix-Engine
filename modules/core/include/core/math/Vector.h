@@ -23,6 +23,8 @@ namespace Phoenix
         float x{}, y{}, z{};
 
         static Vector3 Zero() { return {0.0f, 0.0f, 0.0f}; }
+
+        static Vector3 Up() { return  {0.0f, 1.0f, 0.0f}; }
     };
     struct Vector3Int
     {

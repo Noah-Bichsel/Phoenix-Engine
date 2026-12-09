@@ -12,9 +12,9 @@
 
 add_library(core INTERFACE
         include/core/Time.h
-        include/core/Math/Vector.h
-        include/core/Math/Math.h
-        include/core/Math/GlmInterop.h)
+        include/core/math/Vector.h
+        include/core/math/Math.h
+        include/core/math/GlmInterop.h)
 
 add_library(Phoenix::core ALIAS core)
 

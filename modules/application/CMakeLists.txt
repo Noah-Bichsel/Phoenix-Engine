@@ -7,7 +7,6 @@
 
 add_library(application STATIC
         include/application/Application.h
-        src/Application.cpp
         include/application/Window.h
         src/Window.cpp
         include/application/ILayer.h

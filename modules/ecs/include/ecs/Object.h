@@ -7,8 +7,6 @@
 
 namespace Phoenix
 {
-    class Scene;
-
     class Object
     {
     public:

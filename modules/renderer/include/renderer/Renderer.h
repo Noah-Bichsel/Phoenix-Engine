@@ -22,7 +22,9 @@ namespace Phoenix
         static std::unique_ptr<Renderer> Create(GLFWwindow* window, Backend backend);
 
         virtual int CreateMeshModel(std::string modelFile) = 0;
-        virtual void updateModel(int modelId, glm::mat4 newModel) = 0;
+        virtual void UpdateModel(int modelId, glm::mat4 newModel) = 0;
+
+        virtual void UpdateCamera(const glm::mat4& view, float fov, float near, float far) = 0;
 
         virtual void Draw() = 0;
         virtual  void cleanup() = 0;
